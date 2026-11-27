@@ -55,8 +55,12 @@ class Ajustes(BaseModel):
     mexc_api_key: str = ""
     mexc_secret_key: str = ""
 
+    # Avisos por Telegram (opcionales). El token solo vive en el servidor.
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
     def secretos(self) -> list[str]:
-        return [self.app_api_key, self.llm_api_key, self.mexc_api_key, self.mexc_secret_key]
+        return [self.app_api_key, self.llm_api_key, self.mexc_api_key, self.mexc_secret_key, self.telegram_bot_token]
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:7b"
     mexc_base_url: str = "https://api.mexc.com"
@@ -76,6 +80,7 @@ def cargar_ajustes() -> Ajustes:
     a = Ajustes(
         app_api_key=e("APP_API_KEY", ""), llm_api_key=e("LLM_API_KEY", ""),
         mexc_api_key=e("MEXC_API_KEY", ""), mexc_secret_key=e("MEXC_SECRET_KEY", ""),
+        telegram_bot_token=e("TELEGRAM_BOT_TOKEN", ""), telegram_chat_id=e("TELEGRAM_CHAT_ID", ""),
         ollama_url=e("OLLAMA_URL", "http://127.0.0.1:11434"), ollama_model=e("OLLAMA_MODEL", "qwen2.5:7b"),
         mexc_base_url=e("MEXC_BASE_URL", "https://api.mexc.com"), simbolo=e("SIMBOLO", "BTCUSDT"),
         db_path=ruta(e("DB_PATH"), RAIZ / "agente_datos" / "agente.db"),

@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agente import Agente
+from .avisos import NotificadorTelegram
 from .config import CAMPOS_EDITABLES, Ajustes, Riesgo, cargar_ajustes, cargar_riesgo, guardar_riesgo
 from .errores import AgenteError, OllamaNoDisponibleError
 from .llm import OllamaClient
@@ -36,7 +37,8 @@ def construir_agente(aj: Ajustes) -> Agente:
     mexc = MexcClient(aj.mexc_base_url, riesgo.reintentos, riesgo.espera_base_s)
     # LLM solo local (se valida la URL) y con guardia: ninguna clave, API o URL puede salir hacia el modelo
     llm = OllamaClient(aj.ollama_url, aj.ollama_model, reintentos=2, espera_base=riesgo.espera_base_s, guardia=GuardiaSecretos(aj.secretos()))
-    return Agente(store, mexc, ModeloPredictivo.cargar(aj.modelo_dir), llm, riesgo, aj)
+    avisos = NotificadorTelegram(aj.telegram_bot_token, aj.telegram_chat_id)
+    return Agente(store, mexc, ModeloPredictivo.cargar(aj.modelo_dir), llm, riesgo, aj, avisos=avisos)
 
 
 class ConsultaLLM(BaseModel):

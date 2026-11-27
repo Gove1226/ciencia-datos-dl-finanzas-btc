@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from . import riesgo as R
+from .avisos import NotificadorTelegram, mensaje_decision
 from .config import Ajustes, Riesgo
 from .errores import (AgenteError, DatoAtrasadoError, DatosInvalidosError, MexcError, OllamaNoDisponibleError,
                       PropuestaInvalidaError)
@@ -28,8 +29,10 @@ MODOS_REPLAY = {"replay_llm": "llm", "replay_modelo": "modelo", "replay_bh": "bh
 
 
 class Agente:
-    def __init__(self, store: Store, mexc: MexcClient, modelo: ModeloPredictivo, llm: OllamaClient, riesgo: Riesgo, ajustes: Ajustes):
+    def __init__(self, store: Store, mexc: MexcClient, modelo: ModeloPredictivo, llm: OllamaClient, riesgo: Riesgo, ajustes: Ajustes,
+                 avisos: NotificadorTelegram | None = None):
         self.store, self.mexc, self.modelo, self.llm, self.cfg, self.aj = store, mexc, modelo, llm, riesgo, ajustes
+        self.avisos = avisos or NotificadorTelegram()      # sin configurar no envía nada
         self.simbolo = ajustes.simbolo
         self._lock = threading.RLock()
         self._despertar, self._parar = threading.Event(), threading.Event()
@@ -63,7 +66,14 @@ class Agente:
         self.store.kv_set("ultimo_error", self.ultimo_error)
         if modo == "live":
             self._set_estado("pausado")
+            self._avisar(f"⚠️ El bot {self.simbolo} se pausó.\n{msg[:500]}\nRevisa la interfaz y pulsa Iniciar para reanudar.")
         return msg
+
+    def _avisar(self, texto: str) -> None:
+        """Envía el aviso si está configurado. Un fallo del aviso nunca detiene ni altera la operación."""
+        motivo = self.avisos.enviar(texto)
+        if motivo:
+            self.store.registrar_error("aviso_fallido", motivo, "live")
 
     # ------------------------------------------------------------------ núcleo de decisión
     def procesar_vela(self, modo: str, cerradas: pd.DataFrame, px_ejec: float, px_val: float, usar_llm: bool = True,
@@ -138,6 +148,8 @@ class Agente:
                     self.store.kv_set("ultimo_ciclo_live", res)
                     self.ultimo_error = None
                     self.store.kv_set("ultimo_error", None)
+                    # un solo mensaje por vela nueva (las revisiones duplicadas no avisan)
+                    self._avisar(mensaje_decision(res, self.cuenta("live").estado(), self.simbolo, self.modelo.delta))
                 return res
             except ERRORES_PAUSA as e:
                 return {"estado": "error", "mensaje": self._fallo(e, "live")}
@@ -276,5 +288,6 @@ class Agente:
                        "patrimonio": patrimonio, "rendimiento": patrimonio / cu["capital_inicial"] - 1, "precio_valoracion": px},
             "riesgo_config": self.cfg.model_dump(),
             "ciclos_live": self.store.contar("decisiones", "live"),
+            "avisos_telegram": self.avisos.activo,
             "replay": self.replay_estado,
         }

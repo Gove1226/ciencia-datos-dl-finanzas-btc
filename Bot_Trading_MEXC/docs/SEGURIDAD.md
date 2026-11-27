@@ -22,6 +22,7 @@ No tiene herramientas de red, no ve variables de entorno y no puede cambiar la c
 | Claves en el frontend | La interfaz pide la clave al entrar y la guarda solo en `sessionStorage`; no hay secretos en el código ni en el bundle | `frontend/src/api.ts` |
 | Claves en el repositorio | `.env` está en `.gitignore`; se entrega `.env.example` sin valores | `.gitignore` |
 | Órdenes reales | No existe código que envíe órdenes; el cliente de MEXC solo hace `GET` públicos | `backend/app/mexc.py` |
+| Token de Telegram (avisos opcionales) | Vive solo en `.env`; está en la lista de secretos que la guardia bloquea hacia el LLM; no aparece en la interfaz ni en los registros de error | `backend/app/avisos.py` |
 
 Si la guardia bloquea una llamada, el bot **pausa** nuevas decisiones, registra el evento y lo muestra en la interfaz.
 

@@ -72,6 +72,7 @@ export interface Estado {
     precio_valoracion: number | null;
   };
   ciclos_live: number;
+  avisos_telegram?: boolean;
   replay: { estado: string; n?: number; hecho?: number; mensaje?: string; metricas?: Record<string, Metricas> };
 }
 

@@ -21,7 +21,8 @@ la pasa por **controles de riesgo deterministas** y la ejecuta en un **simulador
 | Modelo predictivo | PyTorch (MLP entrenado en Google Colab con GPU NVIDIA T4), scikit-learn, pandas, NumPy |
 | LLM local | Ollama con `qwen2.5:7b` (Q4_K_M) |
 | Integración de mercado | MEXC, API pública (`/api/v3/klines`) |
-| Pruebas | pytest (51 pruebas) |
+| Avisos (opcional) | Telegram Bot API |
+| Pruebas | pytest (59 pruebas) |
 
 ## Cómo funciona un ciclo
 1. Consulta velas **cerradas** de MEXC y las valida (activo, frecuencia, orden, antigüedad). Nunca usa una vela abierta.
@@ -46,11 +47,21 @@ py -3.12 -m venv .venv
 
 A mano: `uvicorn backend.app.main:app --port 8000` y, en `frontend/`, `npm install && npm run dev`.
 
+## Avisos por Telegram (opcional)
+El bot manda **un mensaje por cada decisión diaria** (qué hizo con el dinero virtual, pronóstico, patrimonio y motivo) y otro si se pausa por un error.
+1. En Telegram, abre `@BotFather`, envía `/newbot` y copia el token.
+2. Pega el token en tu `.env`: `TELEGRAM_BOT_TOKEN=...`
+3. Abre tu bot nuevo y envíale `hola`.
+4. Ejecuta `.\.venv\Scripts\python.exe scripts\configurar_telegram.py` (guarda tu chat y manda un mensaje de prueba).
+5. Reinicia el bot.
+
+El equipo debe estar encendido y el bot iniciado. El texto del aviso viaja a los servidores de Telegram; el token no sale del servidor ni llega al LLM. Si el envío falla, el bot sigue operando y registra el evento.
+
 ## Pruebas
 ```powershell
 python -m pytest -q
 ```
-Cubren riesgo, simulador, datos, LLM, idempotencia, reinicio sin duplicar operaciones, autenticación y la seguridad del LLM (51 pruebas).
+Cubren riesgo, simulador, datos, LLM, idempotencia, reinicio sin duplicar operaciones, autenticación, avisos y la seguridad del LLM (59 pruebas).
 
 ## Resultados del replay (20 ciclos diarios, MEXC, 2026-11-01 → 2026-11-20)
 | Estrategia | Rend. neto | Máx. drawdown | Operaciones | Latencia LLM |

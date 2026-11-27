@@ -91,6 +91,9 @@ const nombreEstrategia = (k: string) =>
         <span v-if="estado.modelo.entrenado_en_T4" class="badge ok">Modelo entrenado en T4</span>
         <span v-else-if="estado.modelo.entrenado_en_T4 === false" class="badge aviso">Modelo provisional (no T4)</span>
         <span v-if="!estado.llm.disponible" class="badge error">Ollama no disponible</span>
+        <span v-if="estado.avisos_telegram !== undefined" :class="['badge', estado.avisos_telegram ? 'ok' : '']">
+          Avisos Telegram: {{ estado.avisos_telegram ? "activos" : "sin configurar" }}
+        </span>
       </div>
       <button class="secundario" @click="salir">Salir</button>
     </header>
