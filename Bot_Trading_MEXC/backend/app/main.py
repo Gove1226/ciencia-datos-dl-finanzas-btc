@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from .agente import Agente
 from .avisos import NotificadorTelegram
+from .cierre import al_cerrar_ventana
 from .config import CAMPOS_EDITABLES, Ajustes, Riesgo, cargar_ajustes, cargar_riesgo, guardar_riesgo
 from .errores import AgenteError, OllamaNoDisponibleError
 from .llm import OllamaClient
@@ -65,7 +66,11 @@ def crear_app(ajustes: Ajustes | None = None, agente: Agente | None = None) -> F
     @asynccontextmanager
     async def vida(app: FastAPI):
         app.state.agente = agente or construir_agente(aj)
+        if agente is None:      # programa real (no pruebas): avisar también si se cierra la ventana
+            al_cerrar_ventana(app.state.agente.programa_cerrado)
+        app.state.agente.programa_iniciado()
         yield
+        app.state.agente.programa_cerrado()
         app.state.agente.apagar()
 
     app = FastAPI(title="Bot de trading MEXC (Paper) — BTC/USDT", version=VERSION, lifespan=vida,

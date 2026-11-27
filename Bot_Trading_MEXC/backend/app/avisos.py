@@ -20,13 +20,13 @@ class NotificadorTelegram:
     def activo(self) -> bool:
         return bool(self.token and self.chat_id)
 
-    def enviar(self, texto: str) -> str | None:
+    def enviar(self, texto: str, timeout: float | None = None) -> str | None:
         """Devuelve None si se envió (o si no está configurado). Si falla, devuelve el motivo SIN el token."""
         if not self.activo:
             return None
         try:
             r = self.s.post(f"{self.URL}/bot{self.token}/sendMessage", json={"chat_id": self.chat_id, "text": texto[:4000]},
-                            timeout=self.timeout)
+                            timeout=timeout or self.timeout)
         except requests.RequestException as e:           # el texto de la excepción incluye la URL con el token: no se usa
             return f"sin conexión con Telegram ({type(e).__name__})"
         if r.status_code != 200:

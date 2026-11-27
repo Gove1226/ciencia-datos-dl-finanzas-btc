@@ -79,6 +79,36 @@ def test_fallo_del_aviso_no_detiene_el_bot_ni_filtra_el_token(armar, ahora_ms, k
     assert len(fallos) == 1 and TOKEN not in str(store.errores())
 
 
+def test_avisa_al_encender_pausar_y_detener_sin_repetir(armar):
+    ag, _, _, ses = _preparar(armar)
+    ag._set_estado("detenido")
+    ag._hilo = type("HiloFalso", (), {"is_alive": lambda self: True})()   # sin ciclo real en segundo plano
+    ag.iniciar(); ag.iniciar()
+    ag.pausar(); ag.pausar()
+    ag.detener(); ag.detener()
+    textos = [e[1]["text"] for e in ses.enviados]
+    assert len(textos) == 3
+    assert "ENCENDIDO" in textos[0] and "PAUSADO" in textos[1] and "APAGADO" in textos[2]
+
+
+def test_avisa_al_abrir_y_cerrar_el_programa_una_sola_vez(armar):
+    ag, _, _, ses = _preparar(armar)
+    ag.programa_iniciado()
+    ag.programa_cerrado(); ag.programa_cerrado()                          # ventana y apagado normal: un solo aviso
+    textos = [e[1]["text"] for e in ses.enviados]
+    assert len(textos) == 2 and "abierto" in textos[0] and "cerrado" in textos[1]
+
+
+def test_el_arranque_del_servidor_envia_los_avisos(armar):
+    from fastapi.testclient import TestClient
+    from backend.app.main import crear_app
+    ag, _, _, ses = _preparar(armar)
+    with TestClient(crear_app(Ajustes(app_api_key="k"), ag)):
+        pass
+    textos = [e[1]["text"] for e in ses.enviados]
+    assert "abierto" in textos[0] and "cerrado" in textos[-1]
+
+
 def test_el_replay_no_envia_mensajes(armar, velas):
     ag, _, _, ses = _preparar(armar)
     ag.procesar_vela("replay_modelo", velas, 100.0, 100.0, usar_llm=False)

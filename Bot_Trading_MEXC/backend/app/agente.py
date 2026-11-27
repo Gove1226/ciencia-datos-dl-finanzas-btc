@@ -69,11 +69,23 @@ class Agente:
             self._avisar(f"⚠️ El bot {self.simbolo} se pausó.\n{msg[:500]}\nRevisa la interfaz y pulsa Iniciar para reanudar.")
         return msg
 
-    def _avisar(self, texto: str) -> None:
+    def _avisar(self, texto: str, timeout: float | None = None) -> None:
         """Envía el aviso si está configurado. Un fallo del aviso nunca detiene ni altera la operación."""
-        motivo = self.avisos.enviar(texto)
+        motivo = self.avisos.enviar(texto, timeout)
         if motivo:
             self.store.registrar_error("aviso_fallido", motivo, "live")
+
+    def programa_iniciado(self) -> None:
+        self._cierre_avisado = False
+        self._avisar(f"🟢 Programa del bot {self.simbolo} abierto (estado: {self.estado}). "
+                     "Pulsa Iniciar en la interfaz para que empiece a decidir.")
+
+    def programa_cerrado(self) -> None:
+        """Sin candado a propósito: al cerrar no se espera a que termine un ciclo. Avisa una sola vez."""
+        if getattr(self, "_cierre_avisado", False):
+            return
+        self._cierre_avisado = True
+        self._avisar(f"🔴 Programa del bot {self.simbolo} cerrado: no habrá decisiones hasta que lo vuelvas a abrir.", timeout=4)
 
     # ------------------------------------------------------------------ núcleo de decisión
     def procesar_vela(self, modo: str, cerradas: pd.DataFrame, px_ejec: float, px_val: float, usar_llm: bool = True,
@@ -167,7 +179,10 @@ class Agente:
     def iniciar(self):
         with self._lock:
             self._parar.clear()
+            cambia = self.estado != "ejecutando"
             self._set_estado("ejecutando")
+            if cambia:      # antes de despertar el ciclo, para que este aviso llegue antes que la decisión
+                self._avisar(f"▶️ Bot {self.simbolo} ENCENDIDO: revisará las velas diarias y te avisará cada decisión (simulación en papel).")
             if not self._hilo or not self._hilo.is_alive():
                 self._hilo = threading.Thread(target=self._bucle, name="agente-live", daemon=True)
                 self._hilo.start()
@@ -175,12 +190,18 @@ class Agente:
 
     def pausar(self):
         with self._lock:
+            cambia = self.estado != "pausado"
             self._set_estado("pausado")
+            if cambia:
+                self._avisar(f"⏸ Bot {self.simbolo} PAUSADO: no tomará nuevas decisiones. Tu posición no cambia.")
 
     def detener(self):
         """Bloquea nuevas órdenes y conserva la posición (NO liquida)."""
         with self._lock:
+            cambia = self.estado != "detenido"
             self._set_estado("detenido")
+            if cambia:
+                self._avisar(f"⏹ Bot {self.simbolo} APAGADO (detenido): no tomará nuevas decisiones. No se vendió nada.")
 
     def apagar(self):
         self._parar.set()
