@@ -9,6 +9,7 @@ import requests
 from backend.app.avisos import NotificadorTelegram
 from backend.app.config import Ajustes
 from backend.app.errores import MexcError
+from backend.app.estrategia import Estrategia
 from backend.app.seguridad import GuardiaSecretos, SecretoEnPromptError
 
 TOKEN = "123456789:AAtoken-de-prueba-secreto"
@@ -60,8 +61,10 @@ def test_un_mensaje_por_vela_nueva(armar, ahora_ms):
 
 def test_el_mensaje_dice_cuando_compra(armar, ahora_ms):
     ag, _, _, ses = _preparar(armar, accion="comprar")
+    ag.est = Estrategia(umbral_entrada=-1, umbral_invalidacion=-1)      # fuerza una señal de entrada
     _ciclo(ag, ahora_ms)
-    assert "COMPRÓ" in ses.enviados[0][1]["text"]
+    texto = ses.enviados[0][1]["text"]
+    assert "COMPRÓ" in texto and "stop" in texto and "objetivo" in texto
 
 
 def test_avisa_si_se_pausa_por_error(armar, ahora_ms):

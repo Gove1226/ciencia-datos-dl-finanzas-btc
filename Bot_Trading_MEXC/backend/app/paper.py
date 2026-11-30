@@ -6,14 +6,9 @@ ajustado `deslizamiento_bps` pb en contra del operador (compra más cara, venta 
 """
 from __future__ import annotations
 
-import math
-
+from . import estrategia as E
 from .config import Riesgo
 from .store import Store, ahora
-
-
-def _piso(x: float, paso: float) -> float:
-    return math.floor(x / paso + 1e-9) * paso
 
 
 def tiene_posicion(cantidad: float, paso: float) -> bool:
@@ -42,33 +37,28 @@ class CuentaPaper:
         slip = c.deslizamiento_bps / 10_000
         res = {"lado": lado, "estado": "rechazada", "precio": None, "cantidad": 0.0, "monto_usdt": 0.0, "costo": 0.0, "motivo": ""}
         if lado == "comprar":
-            px = round(precio_ref * (1 + slip), c.decimales_precio)
             monto = float(monto_usdt or 0.0)
             if monto <= 0 or monto > cu["efectivo"] + 1e-9:
                 res["motivo"] = f"saldo insuficiente: se requieren {monto:.2f} USDT y hay {cu['efectivo']:.2f}"
             else:
-                invertido = monto / (1 + c.costo_operacion)
-                qty = _piso(invertido / px, c.paso_cantidad_btc)
-                nocional = qty * px
+                m = E.llenar_compra(precio_ref, monto, c)          # misma aritmética que el backtest
+                px, qty, nocional, fee = m["precio"], m["cantidad"], m["nocional"], m["comision"]
                 if qty <= 0 or nocional < c.tamano_minimo_usdt:
                     res["motivo"] = f"tamaño mínimo no alcanzado: {nocional:.2f} < {c.tamano_minimo_usdt:.2f} USDT (paso {c.paso_cantidad_btc})"
                 else:
-                    fee = nocional * c.costo_operacion
                     cu["efectivo"] -= nocional + fee
                     cu["cantidad"] += qty
                     cu["costos_acum"] += fee
                     cu["costo_base"] += nocional + fee
                     res.update(estado="ejecutada", precio=px, cantidad=qty, monto_usdt=nocional, costo=fee)
         elif lado in ("vender", "liquidar"):
-            px = round(precio_ref * (1 - slip), c.decimales_precio)
-            qty = _piso(cu["cantidad"], c.paso_cantidad_btc)
-            nocional = qty * px
+            v = E.llenar_venta(precio_ref, cu["cantidad"], c)
+            px, qty, nocional, fee = v["precio"], v["cantidad"], v["nocional"], v["comision"]
             if qty <= 0:
                 res["motivo"] = "no hay posición que vender (sin ventas en corto)"
             elif nocional < c.tamano_minimo_usdt:
                 res["motivo"] = f"tamaño mínimo no alcanzado: {nocional:.2f} < {c.tamano_minimo_usdt:.2f} USDT"
             else:
-                fee = nocional * c.costo_operacion
                 cu["efectivo"] += nocional - fee
                 cu["cantidad"] -= qty
                 cu["costos_acum"] += fee

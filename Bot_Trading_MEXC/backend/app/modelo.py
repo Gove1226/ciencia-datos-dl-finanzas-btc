@@ -1,6 +1,7 @@
 """Carga del modelo y escalador versionados y cálculo del pronóstico con la MISMA definición de variables del entrenamiento."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -35,16 +36,37 @@ class ModeloPredictivo:
         proc_p = carpeta / "procedencia.json"
         proc = json.loads(proc_p.read_text(encoding="utf-8")) if proc_p.exists() else {"entrenado_en_T4": None}
         if contrato.get("tipo") in ("mlp", "lstm"):
-            modelo, _ = MO.cargar_checkpoint(carpeta / "modelo_final.pt", "cpu")
+            archivo = carpeta / "modelo_final.pt"
+            modelo, _ = MO.cargar_checkpoint(archivo, "cpu")
         else:
-            modelo = joblib.load(carpeta / "modelo_final.joblib")
-        return ModeloPredictivo(contrato, esc, modelo, contrato["tipo"], proc)
+            archivo = carpeta / "modelo_final.joblib"
+            modelo = joblib.load(archivo)
+        m = ModeloPredictivo(contrato, esc, modelo, contrato["tipo"], proc)
+        m.huella = hashlib.sha256(archivo.read_bytes()).hexdigest()   # identifica exactamente qué pesos decidieron
+        return m
+
+    huella: str = ""
+
+    def predecir_serie(self, velas: pd.DataFrame):
+        """Pronóstico de cada vela con historia suficiente (para el backtest). Devuelve (posiciones t, pronósticos).
+        La posición i-ésima usa solo datos hasta la vela t, igual que `predecir`."""
+        d = velas[["fecha", "open", "high", "low", "close", "volume"]].reset_index(drop=True)
+        ej = F.construir_ejemplos(d, self.ventana, self.canales)
+        X = np.concatenate([ej.X, ej.futuro["X"]]) if ej.futuro is not None else ej.X
+        t = np.r_[ej.idx_emision, len(d) - 1] if ej.futuro is not None else ej.idx_emision
+        Xs = self.esc.x(X)
+        if self.tipo in ("mlp", "lstm"):
+            p = self.esc.y_inv(MO.predecir(self.modelo, Xs, "cpu"))
+        else:
+            p = self.modelo.predict(Xs)
+        return np.asarray(t, int), np.asarray(p, float)
 
     def version(self) -> dict:
         return {"modelo": self.contrato["modelo"], "tipo": self.tipo, "variables": list(self.canales), "ventana": self.ventana,
                 "delta": self.delta, "usar_filtro_sma20": self.usar_filtro, "feature_version": self.contrato.get("feature_version"),
                 "entrenado_hasta": self.contrato.get("entrenado_hasta_objetivo"), "validado_hasta": self.contrato.get("validado_hasta_objetivo"),
-                "entrenado_en_T4": self.procedencia.get("entrenado_en_T4"), "dispositivo_entrenamiento": self.contrato.get("dispositivo")}
+                "entrenado_en_T4": self.procedencia.get("entrenado_en_T4"), "dispositivo_entrenamiento": self.contrato.get("dispositivo"),
+                "sha256": self.huella}
 
     def predecir(self, velas: pd.DataFrame) -> dict:
         """`velas`: velas CERRADAS con columnas fecha, open, high, low, close, volume. Pronostica el siguiente periodo."""

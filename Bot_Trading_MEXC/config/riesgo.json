@@ -1,6 +1,6 @@
 {
   "capital_inicial": 50000,
-  "costo_operacion": 0.0,
+  "costo_operacion": 0.0005,
   "deslizamiento_bps": 5,
   "exposicion_max": 0.95,
   "perdida_diaria_max": 0.05,

@@ -29,5 +29,9 @@ class OrdenRechazadaError(AgenteError):
     """El simulador Paper rechazó la orden (saldo, tamaño mínimo, etc.)."""
 
 
+class OperacionRealBloqueadaError(AgenteError):
+    """Se intentó (o se configuró) algo que podría operar con dinero real. Este bot solo simula."""
+
+
 class ConfiguracionError(AgenteError):
     """Configuración faltante o fuera de límites."""

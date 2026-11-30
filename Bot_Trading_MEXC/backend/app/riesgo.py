@@ -33,15 +33,21 @@ def estado_riesgo(efectivo: float, cantidad: float, precio: float, precio_previo
 
 
 def evaluar(accion: str, efectivo: float, cantidad: float, precio: float, precio_previo: float,
-            cfg: Riesgo, sistema_activo: bool = True) -> Veredicto:
+            cfg: Riesgo, sistema_activo: bool = True, monto_planeado: float | None = None,
+            perdida_diaria: float | None = None) -> Veredicto:
+    """Última barrera antes de ejecutar. El límite de pérdida diaria bloquea ENTRADAS nuevas; las salidas
+    (que reducen el riesgo) siempre se permiten."""
     est = estado_riesgo(efectivo, cantidad, precio, precio_previo, cfg)
+    if perdida_diaria is not None:
+        bloqueo = f"pérdida diaria {perdida_diaria:.2%} >= límite {cfg.perdida_diaria_max:.2%}" if perdida_diaria >= cfg.perdida_diaria_max else ""
+        est.update(perdida_diaria=perdida_diaria, bloqueado=bool(bloqueo), motivo_bloqueo=bloqueo, nivel="BLOQUEADO" if bloqueo else "OK")
     pos = tiene_posicion(cantidad, cfg.paso_cantidad_btc)
     if accion not in ACCIONES:
         return Veredicto(False, "mantener", [f"acción no permitida: '{accion}'"], None, est)
     if not sistema_activo:
         return Veredicto(False, "mantener", ["sistema pausado o detenido: nuevas órdenes bloqueadas"], None, est)
-    if est["bloqueado"]:
-        return Veredicto(False, "mantener", [f"límite alcanzado: {est['motivo_bloqueo']}; nuevas órdenes bloqueadas"], None, est)
+    if est["bloqueado"] and accion == "comprar":
+        return Veredicto(False, "mantener", [f"límite alcanzado: {est['motivo_bloqueo']}; nuevas entradas bloqueadas"], None, est)
     if accion == "mantener":
         return Veredicto(True, "mantener", [], None, est)
     if accion == "vender":
@@ -52,6 +58,8 @@ def evaluar(accion: str, efectivo: float, cantidad: float, precio: float, precio
     if pos:
         return Veredicto(False, "mantener", ["ya existe una posición (sin apalancamiento ni aumentos)"], None, est)
     monto = min(cfg.exposicion_max * est["patrimonio"], efectivo)
+    if monto_planeado is not None:
+        monto = min(monto, monto_planeado)                    # tamaño definido por el riesgo por operación
     if monto < cfg.tamano_minimo_usdt:
         return Veredicto(False, "mantener", [f"monto {monto:.2f} USDT inferior al mínimo {cfg.tamano_minimo_usdt:.2f}"], None, est)
     return Veredicto(True, "comprar", [], monto, est)

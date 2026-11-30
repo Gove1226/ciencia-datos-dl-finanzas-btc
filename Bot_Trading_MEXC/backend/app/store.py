@@ -34,7 +34,18 @@ CREATE TABLE IF NOT EXISTS cuenta(
   modo TEXT PRIMARY KEY, efectivo REAL NOT NULL, cantidad REAL NOT NULL, capital_inicial REAL NOT NULL,
   costos_acum REAL NOT NULL DEFAULT 0, costo_base REAL NOT NULL DEFAULT 0, actualizado_utc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kv(clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS operaciones(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, modo TEXT NOT NULL, simbolo TEXT NOT NULL,
+  abre_ms_entrada INTEGER NOT NULL, fecha_entrada TEXT NOT NULL, precio_entrada REAL NOT NULL, cantidad REAL NOT NULL,
+  monto_usdt REAL NOT NULL, comision_entrada REAL NOT NULL, stop REAL, objetivo REAL, plan TEXT,
+  abre_ms_salida INTEGER, fecha_salida TEXT, precio_salida REAL, comision_salida REAL, motivo_salida TEXT,
+  pnl_usdt REAL, rendimiento REAL, creado_utc TEXT NOT NULL);
 """
+
+# Columnas añadidas después de la primera versión (se agregan a bases ya existentes sin perder datos)
+COLUMNAS_NUEVAS = {"decisiones": {"motivo_regla": "TEXT", "registro": "TEXT"}}
+COLUMNAS_LISTA = ("id, modo, simbolo, vela_abre_ms, fecha_vela, precio_ref, pronostico, senal_modelo, accion_propuesta, justificacion, "
+                  "accion_final, riesgo_ok, riesgo_motivos, latencia_llm_ms, fuente, creado_utc, motivo_regla")
 
 
 def ahora() -> str:
@@ -51,6 +62,11 @@ class Store:
         self._con.row_factory = sqlite3.Row
         with self._lock:
             self._con.executescript(ESQUEMA)
+            for tabla, columnas in COLUMNAS_NUEVAS.items():
+                existentes = {r[1] for r in self._con.execute(f"PRAGMA table_info({tabla})")}
+                for nombre, tipo in columnas.items():
+                    if nombre not in existentes:
+                        self._con.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}")
             self._con.commit()
 
     @contextmanager
@@ -91,13 +107,52 @@ class Store:
 
     def reiniciar_cuenta(self, modo, capital):
         with self.tx() as c:
-            for t in ("velas_procesadas", "decisiones", "ordenes_paper", "patrimonio"):
+            for t in ("velas_procesadas", "decisiones", "ordenes_paper", "patrimonio", "operaciones"):
                 c.execute(f"DELETE FROM {t} WHERE modo=?", (modo,))
             c.execute("DELETE FROM cuenta WHERE modo=?", (modo,))
+            c.execute("DELETE FROM kv WHERE clave=?", (f"v_decision_{modo}",))
         self.crear_cuenta(modo, capital)
 
     def decisiones(self, modo, limite=50):
-        return self._all("SELECT * FROM decisiones WHERE modo=? ORDER BY vela_abre_ms DESC LIMIT ?", (modo, limite))
+        return self._all(f"SELECT {COLUMNAS_LISTA} FROM decisiones WHERE modo=? ORDER BY vela_abre_ms DESC LIMIT ?", (modo, limite))
+
+    def decision(self, id_: int) -> dict | None:
+        """Una decisión con su registro completo para reconstruirla."""
+        r = self._all("SELECT * FROM decisiones WHERE id=?", (id_,))
+        if not r:
+            return None
+        d = r[0]
+        d["registro"] = json.loads(d["registro"]) if d.get("registro") else None
+        return d
+
+    # ---- operaciones (una entrada con su plan y, cuando se cierra, su salida)
+    def operacion_abierta(self, modo) -> dict | None:
+        r = self._all("SELECT * FROM operaciones WHERE modo=? AND abre_ms_salida IS NULL ORDER BY id DESC LIMIT 1", (modo,))
+        return r[0] if r else None
+
+    def operaciones(self, modo, limite=100):
+        return self._all("SELECT * FROM operaciones WHERE modo=? ORDER BY id DESC LIMIT ?", (modo, limite))
+
+    def abrir_operacion(self, con, **campos) -> None:
+        campos["creado_utc"] = ahora()
+        cols = ",".join(campos)
+        con.execute(f"INSERT INTO operaciones({cols}) VALUES({','.join('?' * len(campos))})", tuple(campos.values()))
+
+    def cerrar_operacion(self, con, op: dict, abre_ms: int, fecha: str, orden: dict, motivo: str) -> dict:
+        neto = orden["monto_usdt"] - orden["costo"]
+        gasto = op["monto_usdt"] + op["comision_entrada"]
+        cierre = {"abre_ms_salida": abre_ms, "fecha_salida": fecha, "precio_salida": orden["precio"], "comision_salida": orden["costo"],
+                  "motivo_salida": motivo, "pnl_usdt": neto - gasto, "rendimiento": (neto - gasto) / gasto}
+        con.execute(f"UPDATE operaciones SET {','.join(k + '=?' for k in cierre)} WHERE id=?", (*cierre.values(), op["id"]))
+        return {**op, **cierre}
+
+    @staticmethod
+    def a_json(obj) -> str:
+        return json.dumps(obj, ensure_ascii=False, default=str)
+
+    def kv_set_tx(self, con, clave, valor) -> None:
+        con.execute("INSERT INTO kv(clave,valor) VALUES(?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
+                    (clave, json.dumps(valor, default=str)))
 
     def ordenes(self, modo, limite=50):
         return self._all("SELECT * FROM ordenes_paper WHERE modo=? ORDER BY id DESC LIMIT ?", (modo, limite))

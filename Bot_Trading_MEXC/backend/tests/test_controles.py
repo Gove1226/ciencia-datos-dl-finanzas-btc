@@ -30,10 +30,10 @@ def test_riesgo_sin_ventas_en_corto_ni_apalancamiento(riesgo):
     assert not R.evaluar("apalancar", 50_000, 0, 70_000, 70_000, riesgo).permitida          # acción no permitida
 
 
-def test_riesgo_limite_perdida_diaria_bloquea(riesgo):
-    v = R.evaluar("mantener", 0.0, 1.0, 60_000, 70_000, riesgo)                            # -14 % en el día
+def test_riesgo_limite_perdida_diaria_bloquea_entradas_no_salidas(riesgo):
+    v = R.evaluar("comprar", 50_000, 0.0, 70_000, 70_000, riesgo, perdida_diaria=0.14)      # -14 % en el día
     assert not v.permitida and v.estado["bloqueado"] and "pérdida diaria" in v.motivos[0]
-    assert not R.evaluar("vender", 0.0, 1.0, 60_000, 70_000, riesgo).permitida             # bloquea nuevas órdenes
+    assert R.evaluar("vender", 0.0, 1.0, 60_000, 70_000, riesgo).permitida                  # salir reduce el riesgo
 
 
 def test_riesgo_sistema_detenido_bloquea(riesgo):

@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 from .agente import Agente
 from .avisos import NotificadorTelegram
 from .cierre import al_cerrar_ventana
-from .config import CAMPOS_EDITABLES, Ajustes, Riesgo, cargar_ajustes, cargar_riesgo, guardar_riesgo
+from .config import (CAMPOS_EDITABLES, Ajustes, Riesgo, cargar_ajustes, cargar_riesgo, guardar_riesgo,
+                     validar_solo_simulacion)
 from .errores import AgenteError, OllamaNoDisponibleError
 from .llm import OllamaClient
 from .mexc import MexcClient
@@ -33,6 +34,7 @@ def _comparar(a: str, b: str) -> bool:
 
 
 def construir_agente(aj: Ajustes) -> Agente:
+    validar_solo_simulacion(aj)      # rechaza claves de trading o cualquier modo que no sea simulación
     riesgo = cargar_riesgo()
     store = Store(aj.db_path)
     mexc = MexcClient(aj.mexc_base_url, riesgo.reintentos, riesgo.espera_base_s)
@@ -141,6 +143,24 @@ def crear_app(ajustes: Ajustes | None = None, agente: Agente | None = None) -> F
         if modo not in MODOS_VALIDOS:
             raise HTTPException(422, f"modo inválido; use uno de {sorted(MODOS_VALIDOS)}")
         return ag().store.decisiones(modo, limite)
+
+    @app.get("/api/decisiones/{id_}", dependencies=[Depends(auth)])
+    def decision_detalle(id_: int):
+        """Reconstrucción completa de una decisión: datos, modelo, reglas, conversación con el LLM, riesgo y ejecución."""
+        d = ag().store.decision(id_)
+        if d is None:
+            raise HTTPException(404, "No existe esa decisión.")
+        return d
+
+    @app.get("/api/operaciones", dependencies=[Depends(auth)])
+    def operaciones(modo: str = "live", limite: int = Query(100, ge=1, le=500)):
+        if modo not in MODOS_VALIDOS:
+            raise HTTPException(422, f"modo inválido; use uno de {sorted(MODOS_VALIDOS)}")
+        return ag().store.operaciones(modo, limite)
+
+    @app.get("/api/estrategia", dependencies=[Depends(auth)])
+    def estrategia():
+        return ag().est.model_dump()
 
     @app.get("/api/ordenes", dependencies=[Depends(auth)])
     def ordenes(modo: str = "live", limite: int = Query(50, ge=1, le=500)):

@@ -5,12 +5,17 @@ Los endpoints usados (/api/v3/klines, /api/v3/exchangeInfo, /api/v3/time) no req
 from __future__ import annotations
 
 import time
+from urllib.parse import urlparse
 
 import numpy as np
 import pandas as pd
 import requests
 
-from .errores import DatoAtrasadoError, DatosInvalidosError, MexcError
+from .errores import DatoAtrasadoError, DatosInvalidosError, MexcError, OperacionRealBloqueadaError
+
+# Lista blanca: SOLO datos de mercado públicos del mercado al contado. Cualquier otra ruta o host se rechaza.
+HOST_PERMITIDO = "api.mexc.com"
+RUTAS_PUBLICAS = frozenset({"/api/v3/time", "/api/v3/klines", "/api/v3/exchangeInfo"})
 
 MS_DIA = 86_400_000
 MS_INTERVALO = {"1d": MS_DIA, "4h": MS_DIA // 6, "1h": MS_DIA // 24}
@@ -23,6 +28,10 @@ class _Transitorio(Exception):
 class MexcClient:
     def __init__(self, base_url: str = "https://api.mexc.com", reintentos: int = 3, espera_base: float = 1.0,
                  timeout: float = 10.0, sesion=None, dormir=time.sleep):
+        u = urlparse(base_url)
+        if u.scheme != "https" or u.hostname != HOST_PERMITIDO or u.path.strip("/"):
+            raise OperacionRealBloqueadaError(
+                f"Conexión rechazada: '{base_url}' no es la API pública permitida (https://{HOST_PERMITIDO}). Este bot solo lee datos de mercado.")
         self.base = base_url.rstrip("/")
         self.reintentos, self.espera_base, self.timeout = reintentos, espera_base, timeout
         self.s = sesion or requests.Session()
@@ -31,6 +40,8 @@ class MexcClient:
 
     def _get(self, ruta: str, params: dict | None = None):
         """GET con reintentos limitados y espera creciente (espera_base * 2**intento)."""
+        if ruta not in RUTAS_PUBLICAS:
+            raise OperacionRealBloqueadaError(f"Ruta rechazada '{ruta}': solo se permiten datos públicos {sorted(RUTAS_PUBLICAS)}.")
         ultimo = None
         for i in range(self.reintentos + 1):
             self.intentos_ultima_llamada = i + 1

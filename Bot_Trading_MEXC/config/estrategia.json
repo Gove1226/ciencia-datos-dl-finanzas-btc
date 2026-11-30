@@ -1,0 +1,9 @@
+{
+  "version": "2",
+  "umbral_entrada": 0.001,
+  "stop_loss": 0.03,
+  "take_profit": 0.06,
+  "riesgo_por_operacion": 0.01,
+  "umbral_invalidacion": 0.0,
+  "max_dias": 5
+}

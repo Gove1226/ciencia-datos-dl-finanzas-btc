@@ -8,7 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from .errores import ConfiguracionError
+from .errores import ConfiguracionError, OperacionRealBloqueadaError
 
 RAIZ = Path(__file__).resolve().parents[2]
 load_dotenv(RAIZ / ".env")
@@ -51,9 +51,10 @@ def guardar_riesgo(r: Riesgo, ruta: Path = RUTA_RIESGO) -> None:
 class Ajustes(BaseModel):
     app_api_key: str = ""
     llm_api_key: str = ""
-    # Opcionales y NO usadas en v0.1 (solo datos públicos). Si se usaran, viven solo en el servidor y jamás llegan al LLM.
+    # Este bot SOLO simula: si se configuran claves de MEXC o un modo distinto de 'paper', se niega a arrancar.
     mexc_api_key: str = ""
     mexc_secret_key: str = ""
+    modo_operacion: str = "paper"
 
     # Avisos por Telegram (opcionales). El token solo vive en el servidor.
     telegram_bot_token: str = ""
@@ -70,6 +71,16 @@ class Ajustes(BaseModel):
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
+def validar_solo_simulacion(aj: Ajustes) -> None:
+    """Rechaza cualquier configuración que abra la puerta a operar con dinero real."""
+    if aj.modo_operacion.strip().lower() != "paper":
+        raise OperacionRealBloqueadaError(f"MODO_OPERACION='{aj.modo_operacion}' rechazado: este bot solo opera en simulación ('paper').")
+    if aj.mexc_api_key.strip() or aj.mexc_secret_key.strip():
+        raise OperacionRealBloqueadaError(
+            "Hay claves de MEXC configuradas (MEXC_API_KEY / MEXC_SECRET_KEY). El bot solo usa datos públicos y no admite claves: "
+            "bórrelas de .env para arrancar.")
+
+
 def cargar_ajustes() -> Ajustes:
     e = os.environ.get
 
@@ -80,6 +91,7 @@ def cargar_ajustes() -> Ajustes:
     a = Ajustes(
         app_api_key=e("APP_API_KEY", ""), llm_api_key=e("LLM_API_KEY", ""),
         mexc_api_key=e("MEXC_API_KEY", ""), mexc_secret_key=e("MEXC_SECRET_KEY", ""),
+        modo_operacion=e("MODO_OPERACION", "paper"),
         telegram_bot_token=e("TELEGRAM_BOT_TOKEN", ""), telegram_chat_id=e("TELEGRAM_CHAT_ID", ""),
         ollama_url=e("OLLAMA_URL", "http://127.0.0.1:11434"), ollama_model=e("OLLAMA_MODEL", "qwen2.5:7b"),
         mexc_base_url=e("MEXC_BASE_URL", "https://api.mexc.com"), simbolo=e("SIMBOLO", "BTCUSDT"),
