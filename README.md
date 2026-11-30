@@ -3,13 +3,26 @@
 Práctica de la materia **Ciencia de Datos** (Prof. Rubén Miguel Rodríguez Rangel): del pronóstico de rendimientos a las bases de un agente de trading.
 Este repositorio muestra el **progreso por avances** (un avance por capítulo del libro *Deep Learning for Finance*, capítulos 7 a 11).
 
-**Estado:** Avances 1 a 4 entregados · Avance 5 (capítulo 11) en preparación · Bot de trading MEXC v0.1.0 funcionando en simulación (ver tabla).
+**Estado:** Avances 1 a 4 entregados · Avance 5 (capítulo 11) en preparación · **Bot de trading MEXC v0.2.0** funcionando en simulación.
 **Activo:** Bitcoin (BTC-USD), frecuencia diaria, 1,853 observaciones (2021-10-07 → 2026-11-02), fuente Yahoo Finance vía `yfinance`.
 **Equipo:** Alexander Góngora y Diego Muñoz.
+
+## La aplicación: bot de trading con IA
+Interfaz Vue + TypeScript + Vite, servidor FastAPI, datos de MEXC, modelo entrenado en Colab T4, **LLM local** y simulador con stop loss y take profit. **Solo simulación.**
+Documentación, reglas y resultados: [`Bot_Trading_MEXC/`](Bot_Trading_MEXC/).
+
+![Panel del bot](Bot_Trading_MEXC/docs/capturas/2_panel.jpg)
+
+![Operaciones y replay](Bot_Trading_MEXC/docs/capturas/3_operaciones_y_replay.jpg)
+
+![Detalle de una decisión](Bot_Trading_MEXC/docs/capturas/4_detalle_decision.jpg)
+
+![Pantalla de acceso](Bot_Trading_MEXC/docs/capturas/1_acceso.jpg)
 
 ## Qué se predice
 Al cierre del día *t* se estima el rendimiento del siguiente día, `y_t = P_{t+1} / P_t − 1`, con los **20 rendimientos más recientes**.
 La partición es **cronológica** por fecha del objetivo: TR 70 % (1,269 ejemplos) · VA 15 % (272) · TE 15 % (272). **TE no se ha usado en los avances 1 a 4**; se evaluará una sola vez en el Avance 5.
+El modelo del bot se desarrolló en un flujo aparte ([`Bot_Trading_MEXC/entrenamiento/`](Bot_Trading_MEXC/entrenamiento/)) que **sí** consultó TE; su documentación lo declara.
 
 ## Avances
 
@@ -19,7 +32,7 @@ La partición es **cronológica** por fecha del objetivo: TR 70 % (1,269 ejemplo
 | 2 | 8 | MLP y LSTM entrenados en **Google Colab con GPU NVIDIA T4** | [`Avance2_Capitulo8_BTC_MLP_LSTM.ipynb`](Avances_1_a_3_Capitulos_7_a_9/Avance2_Capitulo8_BTC_MLP_LSTM.ipynb) |
 | 3 | 9 | Validación temporal (3 ventanas expansivas), umbrales y regla de señal | [`Avance3_Capitulo9_BTC_Validacion_Umbrales.ipynb`](Avances_1_a_3_Capitulos_7_a_9/Avance3_Capitulo9_BTC_Validacion_Umbrales.ipynb) |
 | 4 | 10 | Diseño del entorno del agente (estado, acciones, recompensa) y verificación del simulador | [`Avance_4_Capitulo_10/`](Avance_4_Capitulo_10/) |
-| — | — | **Bot de trading MEXC `v0.1.0`**: interfaz Vue + TypeScript + Vite, LLM local (Ollama), controles de riesgo y simulador en papel con datos de MEXC; nunca se pasan claves ni APIs a la IA | [`Bot_Trading_MEXC/`](Bot_Trading_MEXC/) |
+| — | — | **Bot de trading MEXC `v0.2.0`**: reglas con stop loss y take profit, backtest con costos, LLM local, registro de decisiones; nunca se pasan claves ni APIs a la IA | [`Bot_Trading_MEXC/`](Bot_Trading_MEXC/) |
 
 Cada carpeta incluye un `LEEME.txt` con cómo ejecutarla, además de `datos/`, `dlfin/` (código de apoyo) y `salidas*/` (resultados).
 

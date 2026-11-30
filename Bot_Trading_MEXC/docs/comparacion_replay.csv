@@ -1,4 +1,4 @@
-estrategia,ciclos,patrimonio_final_usdt,rendimiento_neto,max_drawdown,operaciones_cerradas,win_rate,latencia_media_s,acciones_rechazadas
-Agente con LLM (qwen2.5:7b),20,50000.00,0.00%,0.00%,0,no definido,3.8,0
-Modelo sin LLM,20,50000.00,0.00%,0.00%,0,no definido,n/a,0
-Comprar y mantener,20,38966.66,-22.07%,-25.46%,1,0%,n/a,0
+﻿"estrategia","desde","hasta","ciclos","patrimonio_final","rendimiento_neto","max_drawdown","operaciones","win_rate","profit_factor","costos_usdt","vetos_llm","latencia_media_ms"
+"replay_llm","2026-08-01","2026-11-28","120","49573.41","-0.008532","-0.015514","4","0.5","0.3360410936583266","66.16","0","2835.5860114097595"
+"replay_modelo","2026-08-01","2026-11-28","120","49573.41","-0.008532","-0.015514","4","0.5","0.3360410936583266","66.16","0",
+"replay_bh","2026-08-01","2026-11-28","120","47785.58","-0.044288","-0.307626","1","0.0","0.0","46.39","0",
