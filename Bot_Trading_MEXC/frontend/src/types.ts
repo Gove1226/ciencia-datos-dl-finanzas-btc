@@ -31,6 +31,47 @@ export interface UltimoCiclo {
   riesgo: EstadoRiesgo;
   latencia_llm_ms: number | null;
   precio_ejecucion: number;
+  motivo_regla?: string;
+}
+
+export interface Estrategia {
+  umbral_entrada: number;
+  stop_loss: number;
+  take_profit: number;
+  riesgo_por_operacion: number;
+  umbral_invalidacion: number;
+  max_dias: number;
+}
+
+export interface Operacion {
+  id: number;
+  fecha_entrada: string;
+  precio_entrada: number;
+  cantidad: number;
+  monto_usdt: number;
+  stop: number | null;
+  objetivo: number | null;
+  fecha_salida: string | null;
+  precio_salida: number | null;
+  motivo_salida: string | null;
+  pnl_usdt: number | null;
+  rendimiento: number | null;
+}
+
+export interface DecisionDetalle extends Decision {
+  registro: {
+    version_bot: string;
+    vela: { open: number; high: number; low: number; close: number };
+    modelo: { modelo: string; sha256: string };
+    pronostico: number;
+    cuenta_antes: { efectivo: number; btc: number; patrimonio: number };
+    regla: { accion: string; descripcion: string; plan: Record<string, unknown> };
+    llm: { modelo: string; intentos: number | null; error: string | null; traza: unknown } | null;
+    riesgo_veredicto: { motivos: string[] };
+    ejecucion: unknown;
+    estrategia: unknown;
+    riesgo: unknown;
+  } | null;
 }
 
 export interface Metricas {
@@ -43,6 +84,10 @@ export interface Metricas {
   win_rate?: number | null;
   latencia_media_ms?: number | null;
   acciones_rechazadas?: number;
+  profit_factor?: number | null;
+  costos_totales?: number;
+  vetos_llm?: number;
+  salidas?: Record<string, number>;
 }
 
 export interface Estado {
@@ -70,10 +115,14 @@ export interface Estado {
     patrimonio: number;
     rendimiento: number;
     precio_valoracion: number | null;
+    costos_acum?: number;
   };
   ciclos_live: number;
   avisos_telegram?: boolean;
-  replay: { estado: string; n?: number; hecho?: number; mensaje?: string; metricas?: Record<string, Metricas> };
+  estrategia?: Estrategia;
+  operacion_abierta?: Operacion | null;
+  riesgo_config: Record<string, number>;
+  replay: { estado: string; n?: number; hecho?: number; mensaje?: string; desde?: string; hasta?: string; metricas?: Record<string, Metricas> };
 }
 
 export interface Decision {
@@ -85,6 +134,7 @@ export interface Decision {
   riesgo_ok: number;
   riesgo_motivos: string;
   justificacion: string;
+  motivo_regla?: string | null;
 }
 
 export interface ErrorEvento {
