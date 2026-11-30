@@ -1,0 +1,9 @@
+indicador,primer_indice_valido,primera_fecha_valida,definicion
+ret,1,2021-10-08,Rendimiento simple del cierre P_t/P_{t-1}-1.
+dist_sma20,19,2021-10-26,Distancia a la SMA de 20 cierres: cierre/SMA20 - 1.
+vol20,20,2021-10-27,"Desviación estándar muestral (ddof=1) de los últimos 20 rendimientos, sin anualizar."
+rsi14,14,2021-10-21,"RSI de 14 periodos, suavizado de Wilder (EMA alpha=1/14). Sin pérdidas y con ganancias=100; sin ganancias ni pérdidas=50 (neutral)."
+macd,25,2021-11-01,"EMA12(cierre) - EMA26(cierre), normalizado por el cierre."
+macd_hist,33,2021-11-09,(MACD - señal EMA9 del MACD) normalizado por el cierre.
+bb_pos,19,2021-10-26,Posición dentro de bandas de Bollinger (SMA20 ± 2 desv. de cierres): (cierre-SMA)/(2*desv); 0 si desv=0.
+atr14_rel,13,2021-10-20,"ATR de 14 (Wilder) del rango verdadero, dividido por el cierre. Requiere máximo y mínimo."

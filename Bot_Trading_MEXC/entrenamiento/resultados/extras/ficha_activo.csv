@@ -1,0 +1,13 @@
+,valor
+Activo,Bitcoin (BTC-USD)
+Tipo / mercado,cripto / Mercado cripto 24/7
+Fuente,Yahoo Finance vía yfinance (agregador; no es MEXC)
+Versión(es) yfinance,"1.7.0, 1.8.0"
+Última descarga (UTC),2026-11-03T21:44:13+00:00
+Periodo solicitado,5y
+Frecuencia,Diaria (1d)
+Moneda cotizada,USD
+Zona horaria,UTC (la vela diaria cierra a las 00:00 UTC)
+Calendario,Continuo 24/7 (sin días sin negociación)
+Tratamiento de ajustes,auto_adjust=0; adj_close == close (no hay dividendos ni particiones en cripto)
+Volumen,Proporcionado por la fuente; no se inventa ni se rellena

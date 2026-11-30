@@ -1,0 +1,7 @@
+fecha,etapa,error,causa,accion_correctiva,verificacion
+2026-11-05 21:18:37 UTC,prueba controlada,conjunto vacío,DataFrame sin filas,se detiene el flujo con DatosError,mensaje emitido; no se continuó
+2026-11-05 21:18:37 UTC,limpieza,fecha repetida,1 filas duplicadas,conservar última versión por fecha,se verificó índice único y orden cronológico
+2026-11-05 21:18:37 UTC,limpieza,valores no válidos,"2 filas con NaN/inf/precio<=0 en ['open', 'high', 'low', 'close']: ['2021-10-10', '2021-10-14']",eliminación sin rellenar (no se usa información futura),se verificó que no quedan NaN/inf/precios<=0
+2026-11-05 21:18:37 UTC,prueba controlada,dimensiones incorrectas,"X 2D en lugar de (n,T,F)",VentanaError antes de entrenar,forma esperada y recibida informadas
+2026-11-05 21:18:37 UTC,prueba controlada,pérdida no finita,lr=1e30,se detiene el entrenamiento,mensaje con causa probable emitido
+2026-11-05 21:18:37 UTC,preparación,fecha repetida/valores no válidos (pruebas),copias de 120 filas,limpieza con reglas documentadas,"se verificó índice único, orden y ausencia de NaN/no positivos"
