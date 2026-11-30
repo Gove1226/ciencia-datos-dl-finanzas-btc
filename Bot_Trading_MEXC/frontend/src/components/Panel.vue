@@ -16,6 +16,7 @@ const errores = ref<ErrorEvento[]>([]);
 const patrimonio = ref<PuntoPatrimonio[]>([]);
 const detalle = ref<DecisionDetalle | null>(null);
 const cuentaDecisiones = ref("live");
+const soloOperaciones = ref(false);
 const ciclosReplay = ref(60);
 const aviso = ref("");
 const ocupado = ref(false);
@@ -25,12 +26,12 @@ async function cargar() {
   try {
     const [e, d, er, p] = await Promise.all([
       api<Estado>("/estado"),
-      api<Decision[]>(`/decisiones?modo=${cuentaDecisiones.value}&limite=10`),
+      api<Decision[]>(`/decisiones?modo=${cuentaDecisiones.value}&limite=${soloOperaciones.value ? 500 : 10}`),
       api<ErrorEvento[]>("/errores?limite=8"),
       api<PuntoPatrimonio[]>("/patrimonio?modo=live&limite=200"),
     ]);
     estado.value = e;
-    decisiones.value = d;
+    decisiones.value = soloOperaciones.value ? d.filter((x) => x.accion_final !== "mantener") : d;
     errores.value = er;
     patrimonio.value = p;
   } catch (e) {
@@ -197,6 +198,7 @@ const salidas = (s?: Record<string, number>) =>
           <option value="replay_modelo">Replay: solo reglas</option>
         </select>
       </label>
+      <label class="mudo"><input v-model="soloOperaciones" type="checkbox" @change="cargar" /> Solo con operación</label>
       <table>
         <thead><tr><th>Vela</th><th>Pronóstico</th><th>LLM propuso</th><th>Qué hizo</th><th>Regla</th><th>Motivo del LLM</th><th></th></tr></thead>
         <tbody>
