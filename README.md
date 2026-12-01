@@ -94,6 +94,17 @@ El modelo casi iguala al pronóstico cero. \*TE ya se había consultado antes de
 - **Solo simulación:** el cliente de MEXC admite únicamente `https://api.mexc.com` y tres rutas públicas; el bot **se niega a arrancar** si hay claves de MEXC o un modo distinto de `paper`.
 - Claves en `.env` (fuera del repositorio); ninguna en la interfaz ni en el código.
 
+## Arquitectura y flujo de decisión
+Capas del sistema (interfaz, API, agente y simulador), los servicios que usa y el ciclo que se repite con cada vela diaria cerrada:
+
+![Arquitectura y flujo de decisión](docs/arquitectura_sistema.png)
+
+### Modelo de pronóstico (red neuronal MLP)
+Recibe los **20 últimos días** con 3 variables por día (rendimiento, distancia a la SMA de 20 y volatilidad de 20): **60 entradas**. Tiene dos capas ocultas de **32 neuronas** con activación **ReLU** y dropout de 0.1,
+y una neurona de salida **lineal** que entrega el rendimiento estimado del día siguiente. Son 3,041 parámetros, entrenados con pérdida MSE y optimizador Adam en Google Colab con GPU T4 (configuración en `backend/modelo_aprobado/`).
+
+![Red neuronal MLP](docs/red_neuronal_mlp.png)
+
 ## Cómo funciona un ciclo
 1. Aplica stop loss y take profit a la posición abierta con las velas disponibles.
 2. Consulta velas **cerradas** de MEXC y las valida (activo, frecuencia, orden, antigüedad).
