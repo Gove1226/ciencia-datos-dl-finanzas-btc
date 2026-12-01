@@ -1,7 +1,7 @@
 # Bot de trading MEXC (BTC/USDT) con inteligencia artificial
 
 **Versión del proyecto: `0.2.0`** · Opera **exclusivamente en simulación** (dinero virtual).
-Proyecto de **Ciencia de Datos** (Prof. Rubén Miguel Rodríguez Rangel) · Equipo: Alexander Góngora y Diego Muñoz.
+Proyecto de **Ciencia de Datos** (Prof. Rubén Miguel Rodríguez Rangel) · Equipo: Alexander Góngora Venegas y Diego Muñoz Gonzalez.
 
 Consulta velas diarias de **MEXC**, pronostica el rendimiento del siguiente día con un modelo de Deep Learning, aplica **reglas de operación** con stop loss y take profit,
 pide a un **LLM local** que confirme o vete la entrada, pasa por **controles de riesgo** y ejecuta en un simulador. Cada decisión queda registrada y se puede reconstruir desde la interfaz.
@@ -129,7 +129,7 @@ py -3.12 -m venv .venv
 - Backtest: `python scripts/backtest.py` (`--seleccionar` repite la elección en VA; `--descargar` actualiza el periodo nuevo).
 - Pruebas: `python -m pytest -q`.
 
-## Avisos por Telegram (opcional)
+## Avisos por Telegram 
 Un mensaje por cada decisión diaria (qué hizo, regla, plan de stop y objetivo, patrimonio y motivo), por cada salida por stop u objetivo, al pausarse por un error,
 al abrir o cerrar el programa y al pulsar Iniciar, Pausar o Detener. No puede avisar si el equipo se apaga de golpe, se suspende o pierde la conexión.
 1. En Telegram, abre `@BotFather`, envía `/newbot` y copia el token.
