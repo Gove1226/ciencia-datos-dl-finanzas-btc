@@ -101,24 +101,38 @@ def main() -> None:
     assert dif < 1e-5, f"El modelo versionado no reproduce las predicciones de la corrida T4 (diferencia {dif})"
     print(f"Predicciones de TE reproducidas (diferencia máxima {dif:.1e})")
 
-    def correr(est, periodo, c=cfg):
+    def correr(est, periodo, c=cfg, pronostico=pred):
         e = periodos[periodo]
-        return B.correr(todo, pred[e], e, est, c)
+        return B.correr(todo, pronostico[e], e, est, c)
+
+    # referencia: regresión lineal con 20 rezagos, ajustada solo en TR
+    cierre = todo.close.to_numpy()
+    ret = np.r_[np.nan, cierre[1:] / cierre[:-1] - 1]
+    lags = lambda e: np.stack([ret[i - 19: i + 1] for i in e])
+    y = lambda e: cierre[e + 1] / cierre[e] - 1
+    lin = LinearRegression().fit(lags(periodos["TR"]), y(periodos["TR"]))
+    pred_lin = np.full(len(todo), np.nan)
+    for e in periodos.values():
+        pred_lin[e] = lin.predict(lags(e))
 
     # ------------------------------------------------------------ selección SOLO con VA
-    filas = []
-    for combo in itertools.product(*REJILLA.values()):
-        par = dict(zip(REJILLA, combo))
-        m = correr(E.Estrategia(**par, **FIJOS), "VA")["metricas"]
-        filas.append({**par, **{k: m[k] for k in ("rendimiento_neto", "max_drawdown", "operaciones", "win_rate", "profit_factor")}})
-    rejilla = pd.DataFrame(filas)
-    rejilla.to_csv(SALIDA / "parametros_VA.csv", index=False)
-    elegibles = rejilla[rejilla.operaciones >= MINIMO_OPERACIONES]
-    if elegibles.empty:
-        sys.exit("Ninguna combinación alcanza el mínimo de operaciones en VA; revise la rejilla.")
-    mejor = elegibles.sort_values(["rendimiento_neto", "max_drawdown"], ascending=[False, False]).iloc[0]
-    if a.seleccionar:
+    def seleccionar_en_va(pronostico):
+        filas = []
+        for combo in itertools.product(*REJILLA.values()):
+            par = dict(zip(REJILLA, combo))
+            m = correr(E.Estrategia(**par, **FIJOS), "VA", pronostico=pronostico)["metricas"]
+            filas.append({**par, **{k: m[k] for k in ("rendimiento_neto", "max_drawdown", "operaciones", "win_rate", "profit_factor")}})
+        rejilla = pd.DataFrame(filas)
+        elegibles = rejilla[rejilla.operaciones >= MINIMO_OPERACIONES]
+        if elegibles.empty:
+            sys.exit("Ninguna combinación alcanza el mínimo de operaciones en VA; revise la rejilla.")
+        mejor = elegibles.sort_values(["rendimiento_neto", "max_drawdown"], ascending=[False, False]).iloc[0]
         par = {k: (int(mejor[k]) if k == "max_dias" else float(mejor[k])) for k in REJILLA}
+        return rejilla, elegibles, par
+
+    rejilla, elegibles, par = seleccionar_en_va(pred)
+    rejilla.to_csv(SALIDA / "parametros_VA.csv", index=False)
+    if a.seleccionar:
         datos = {"version": "2", **par, **FIJOS, "_seleccion": {
             "conjunto": "VA", "criterio": f"mayor rendimiento neto con al menos {MINIMO_OPERACIONES} operaciones; empate: menor drawdown",
             "combinaciones": int(len(rejilla)), "elegibles": int(len(elegibles)), "TE_utilizado_para_elegir": False,
@@ -176,18 +190,28 @@ def main() -> None:
     sens.to_csv(SALIDA / "sensibilidad_costos.csv", index=False)
 
     # modelo frente a referencias (pronóstico cero y regresión lineal con 20 rezagos ajustada en TR)
-    cierre = todo.close.to_numpy()
-    ret = np.r_[np.nan, cierre[1:] / cierre[:-1] - 1]
-    lags = lambda e: np.stack([ret[i - 19: i + 1] for i in e])
-    y = lambda e: cierre[e + 1] / cierre[e] - 1
-    lin = LinearRegression().fit(lags(periodos["TR"]), y(periodos["TR"]))
     comp = []
     for k, e in periodos.items():
-        for nombre, est_ in (("modelo del bot (MLP)", pred[e]), ("pronóstico cero", np.zeros(len(e))), ("regresión lineal", lin.predict(lags(e)))):
+        for nombre, est_ in (("modelo del bot (MLP)", pred[e]), ("pronóstico cero", np.zeros(len(e))), ("regresión lineal", pred_lin[e])):
             err = est_ - y(e)
             comp.append({"periodo": k, "modelo": nombre, "n": len(e), "MAE": np.abs(err).mean(), "RMSE": np.sqrt((err ** 2).mean())})
     comp = pd.DataFrame(comp)
     comp.to_csv(SALIDA / "modelo_vs_referencias.csv", index=False)
+
+    # lo mismo en dinero: las reglas y los costos aplicados a cada pronóstico, fuera de TR
+    _, _, par_lin = seleccionar_en_va(pred_lin)
+    variantes = (("modelo del bot (MLP)", pred, est),
+                 ("regresión lineal, mismas reglas", pred_lin, est),
+                 ("regresión lineal, parámetros propios", pred_lin, E.Estrategia(**par_lin, **FIJOS)),
+                 ("pronóstico cero", np.zeros(len(todo)), est))
+    dinero = []
+    for k in ("VA", "TE", "NUEVO"):
+        for nombre, pronostico, reglas in variantes:
+            m = correr(reglas, k, pronostico=pronostico)["metricas"]
+            dinero.append({"periodo": k, "serie": nombre, **{c: getattr(reglas, c) for c in REJILLA},
+                           **{c: m[c] for c in ("rendimiento_neto", "max_drawdown", "operaciones", "win_rate", "profit_factor")}})
+    dinero = pd.DataFrame(dinero)
+    dinero.to_csv(SALIDA / "estrategia_vs_referencias.csv", index=False)
 
     fig, ax = plt.subplots(3, 1, figsize=(10, 8.5))
     for eje, k in zip(ax, ("VA", "TE", "NUEVO")):
@@ -202,14 +226,29 @@ def main() -> None:
     plt.savefig(SALIDA / "patrimonio.png", dpi=120)
     plt.close(fig)
 
-    escribir_informe(est, cfg, rejilla, elegibles, resumen, cumplimiento, cons, sens, comp)
+    escribir_informe(est, cfg, rejilla, elegibles, resumen, cumplimiento, cons, sens, comp, dinero)
+    print(dinero[["periodo", "serie", "rendimiento_neto", "max_drawdown", "operaciones"]].to_string(index=False))
     print(resumen[["periodo", "serie", "rendimiento_neto", "max_drawdown", "operaciones", "win_rate"]].to_string(index=False))
     print(f"Cumplimiento: {int(cumplimiento.cumple.sum())}/{len(cumplimiento)} operaciones cumplen las reglas")
 
 
-def escribir_informe(est, cfg, rejilla, elegibles, resumen, cumplimiento, cons, sens, comp) -> None:
+def escribir_informe(est, cfg, rejilla, elegibles, resumen, cumplimiento, cons, sens, comp, dinero) -> None:
     def fila(periodo, serie):
         return resumen[(resumen.periodo == periodo) & (resumen.serie == serie)].iloc[0]
+
+    fuera = ("VA", "TE", "NUEVO")
+    celda = dinero.assign(texto=[f"{pct(r.rendimiento_neto)} (caída {r.max_drawdown:.2%}, {r.operaciones} op.)" for r in dinero.itertuples()])
+    series = list(dict.fromkeys(dinero.serie))
+    td = pd.DataFrame([{"Pronóstico": s, **{NOMBRES[k]: celda[(celda.serie == s) & (celda.periodo == k)].texto.iloc[0] for k in fuera}}
+                       for s in series])
+    neto = dinero.pivot_table(index="periodo", columns="serie", values="rendimiento_neto")
+    lineales = [s for s in series if s.startswith("regresión lineal")]
+    mlp = neto["modelo del bot (MLP)"]
+    mejor_que = [NOMBRES[k] for k in fuera if all(mlp[k] > neto.loc[k, s] for s in lineales)]
+    no_mejor = [NOMBRES[k] for k in fuera if NOMBRES[k] not in mejor_que]
+    propios = dinero[dinero.serie == "regresión lineal, parámetros propios"].iloc[0]
+    lectura_dinero = (f"El modelo del bot rinde más que las dos variantes de la regresión lineal en: {', '.join(mejor_que) or 'ningún periodo'}; "
+                      f"no las supera en: {', '.join(no_mejor) or 'ningún periodo'}.")
 
     t = []
     for k in ("TR", "VA", "TE", "NUEVO"):
@@ -308,6 +347,17 @@ Cada operación simulada se audita (entrada con señal, ejecución en t+1, tama�
 
 ## Modelo frente a referencias fuera de muestra
 {tabla_md(tm)}
+
+## Modelo frente a referencias después de costos
+Las mismas reglas de ejecución, comisión y deslizamiento aplicados a cada pronóstico. La regresión lineal se ajustó solo en TR y se muestra de dos formas:
+con las reglas del bot y con **parámetros propios** elegidos en VA con la misma rejilla y el mismo criterio (umbral {propios.umbral_entrada:.2%}, stop {propios.stop_loss:.0%},
+objetivo {propios.take_profit:.0%}, {int(propios.max_dias)} velas), porque las reglas del bot se eligieron con el pronóstico del MLP y podrían favorecerlo.
+El pronóstico cero nunca supera el umbral de entrada: equivale a quedarse en efectivo.
+
+{tabla_md(td)}
+
+**Lectura:** {lectura_dinero} En VA los parámetros se eligieron sobre ese mismo periodo, TE está contaminado y el periodo nuevo es muy corto,
+por lo que ninguna de estas diferencias demuestra una ventaja estable. Detalle: `docs/backtest/estrategia_vs_referencias.csv`.
 
 ## Lectura y limitaciones
 - RMSE: el modelo es menor que el pronóstico cero en {", ".join(gana_cero) or "ningún periodo"} y menor que la regresión lineal en {", ".join(gana_lin) or "ningún periodo"}; las diferencias frente a cero son mínimas.

@@ -48,6 +48,19 @@ Parámetros elegidos **solo con validación (VA)**. Detalle, drawdown, consisten
 
 ![Patrimonio del backtest](docs/backtest/patrimonio.png)
 
+### Modelo frente a referencias, después de costos
+Rendimiento neto con las mismas comisiones y deslizamiento. «Parámetros propios» = umbral, stop, objetivo y duración elegidos en VA para la regresión lineal con el mismo criterio.
+
+| Pronóstico usado | VA (selección) | TE (contaminado*) | Periodo nuevo, 27 días |
+|---|---|---|---|
+| **Modelo del bot (MLP)** | **+0.88 %** | **+0.08 %** | **0.00 %** (sin operar) |
+| Regresión lineal, mismas reglas | −14.35 % | −11.78 % | −7.13 % |
+| Regresión lineal, parámetros propios | −5.89 % | +0.21 % | −2.76 % |
+| Pronóstico cero (efectivo) | 0.00 % | 0.00 % | 0.00 % |
+
+El modelo supera a la regresión lineal en VA y en el periodo nuevo; en TE queda **por debajo** de la variante con parámetros propios (+0.08 % contra +0.21 %).
+Frente a quedarse en efectivo la ventaja es mínima y en el periodo nuevo no la hay. Detalle en [`docs/ESTRATEGIA.md`](docs/ESTRATEGIA.md).
+
 **Replay en la aplicación** (120 días, 2026-08-02 → 2026-11-29, con el LLM local): estrategia **−0.85 %** (caída máxima −1.55 %, 4 operaciones: 3 por invalidación y 1 por stop loss),
 comprar y mantener **−6.09 %** (caída −30.75 %). El LLM no vetó ninguna entrada, así que el resultado con y sin LLM fue igual (latencia media 2.8 s). [`docs/comparacion_replay.csv`](docs/comparacion_replay.csv)
 
@@ -59,7 +72,7 @@ El modelo casi iguala al pronóstico cero. \*TE ya se había consultado antes de
 |---|---|
 | Interfaz, servidor y seguridad | Vue + TypeScript + Vite ↔ FastAPI ↔ MEXC (datos) y simulador. Claves solo en el servidor; **rechazo explícito** de conexiones y claves de operación real; manejo de errores con pausa y registro. [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md) |
 | Estrategia y control de riesgo | Stop, objetivo y tamaño antes de operar; comisiones y deslizamiento; límites justificados; análisis de rentabilidad, caídas y consistencia. [`docs/ESTRATEGIA.md`](docs/ESTRATEGIA.md) |
-| Modelo y predicciones | Partición temporal sin información futura, comparación con pronóstico cero y regresión lineal, periodo nuevo y limitaciones. [`entrenamiento/`](entrenamiento/) y `docs/backtest/modelo_vs_referencias.csv` |
+| Modelo y predicciones | Partición temporal sin información futura, comparación con pronóstico cero y regresión lineal en error y en rendimiento después de costos, periodo nuevo y limitaciones. [`entrenamiento/`](entrenamiento/), `docs/backtest/modelo_vs_referencias.csv` y `docs/backtest/estrategia_vs_referencias.csv` |
 | IA en las decisiones | LLM local que confirma o veta y explica; respuestas inválidas rechazadas; **registro completo** por decisión (botón «Ver detalle»); las salidas no dependen del LLM |
 | Reglas de entrada y salida | Entrada, dirección, salidas e invalidación iguales en bot y backtest; auditoría de cumplimiento (`docs/backtest/cumplimiento.csv`) |
 

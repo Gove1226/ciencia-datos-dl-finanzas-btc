@@ -107,6 +107,22 @@ Cada operación simulada se audita (entrada con señal, ejecución en t+1, tama�
 | NUEVO | pronóstico cero | 27 | 0.01920 | 0.02571 |
 | NUEVO | regresión lineal | 27 | 0.02066 | 0.02683 |
 
+## Modelo frente a referencias después de costos
+Las mismas reglas de ejecución, comisión y deslizamiento aplicados a cada pronóstico. La regresión lineal se ajustó solo en TR y se muestra de dos formas:
+con las reglas del bot y con **parámetros propios** elegidos en VA con la misma rejilla y el mismo criterio (umbral 0.30%, stop 5%,
+objetivo 6%, 10 velas), porque las reglas del bot se eligieron con el pronóstico del MLP y podrían favorecerlo.
+El pronóstico cero nunca supera el umbral de entrada: equivale a quedarse en efectivo.
+
+| Pronóstico | VA (selección) | TE (contaminado) | Periodo nuevo |
+|---|---|---|---|
+| modelo del bot (MLP) | +0.88% (caída -2.65%, 14 op.) | +0.08% (caída -2.92%, 19 op.) | +0.00% (caída 0.00%, 0 op.) |
+| regresión lineal, mismas reglas | -14.35% (caída -15.73%, 87 op.) | -11.78% (caída -14.26%, 95 op.) | -7.13% (caída -7.13%, 10 op.) |
+| regresión lineal, parámetros propios | -5.89% (caída -7.86%, 36 op.) | +0.21% (caída -3.04%, 50 op.) | -2.76% (caída -2.76%, 4 op.) |
+| pronóstico cero | +0.00% (caída 0.00%, 0 op.) | +0.00% (caída 0.00%, 0 op.) | +0.00% (caída 0.00%, 0 op.) |
+
+**Lectura:** El modelo del bot rinde más que las dos variantes de la regresión lineal en: VA (selección), Periodo nuevo; no las supera en: TE (contaminado). En VA los parámetros se eligieron sobre ese mismo periodo, TE está contaminado y el periodo nuevo es muy corto,
+por lo que ninguna de estas diferencias demuestra una ventaja estable. Detalle: `docs/backtest/estrategia_vs_referencias.csv`.
+
 ## Lectura y limitaciones
 - RMSE: el modelo es menor que el pronóstico cero en VA, NUEVO y menor que la regresión lineal en VA, TE, NUEVO; las diferencias frente a cero son mínimas.
 - **Después de costos**, la estrategia rinde +0.88% en VA (periodo de selección), +0.08% en TE y +0.00% en el periodo nuevo, frente a 0 % de efectivo.
