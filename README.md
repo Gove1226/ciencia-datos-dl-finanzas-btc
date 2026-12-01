@@ -19,6 +19,10 @@ Documentación, reglas y resultados: [`Bot_Trading_MEXC/`](Bot_Trading_MEXC/).
 
 ![Pantalla de acceso](Bot_Trading_MEXC/docs/capturas/1_acceso.jpg)
 
+**Avisos por Telegram** (decisión diaria real del bot):
+
+<img src="Bot_Trading_MEXC/docs/capturas/5_telegram.webp" alt="Avisos del bot por Telegram" width="360">
+
 ## Qué se predice
 Al cierre del día *t* se estima el rendimiento del siguiente día, `y_t = P_{t+1} / P_t − 1`, con los **20 rendimientos más recientes**.
 La partición es **cronológica** por fecha del objetivo: TR 70 % (1,269 ejemplos) · VA 15 % (272) · TE 15 % (272). **TE no se ha usado en los avances 1 a 4**; se evaluará una sola vez en el Avance 5.

@@ -6,6 +6,8 @@ Consulta velas diarias de **MEXC**, pronostica el rendimiento del siguiente día
 pide a un **LLM local** que confirme o vete la entrada, pasa por **controles de riesgo** y ejecuta en un simulador. Cada decisión queda registrada y se puede reconstruir desde la interfaz.
 
 ## Pantallas de la aplicación
+Capturas del bot en funcionamiento (30 de noviembre de 2026).
+
 **Panel principal:** última decisión, estrategia, operación abierta, indicadores, riesgo y patrimonio.
 ![Panel del bot](docs/capturas/2_panel.jpg)
 
@@ -17,6 +19,10 @@ pide a un **LLM local** que confirme o vete la entrada, pasa por **controles de 
 
 **Acceso con clave:**
 ![Pantalla de acceso](docs/capturas/1_acceso.jpg)
+
+**Avisos en el teléfono (Telegram):** programa abierto, bot encendido y la decisión de la vela del 2026-11-30 con su regla, pronóstico y patrimonio.
+
+<img src="docs/capturas/5_telegram.webp" alt="Avisos del bot por Telegram" width="360">
 
 ## Reglas de operación (resumen)
 | Elemento | Regla |
@@ -42,8 +48,8 @@ Parámetros elegidos **solo con validación (VA)**. Detalle, drawdown, consisten
 
 ![Patrimonio del backtest](docs/backtest/patrimonio.png)
 
-**Replay en la aplicación** (120 días, 2026-08-01 → 2026-11-28, con el LLM local): estrategia **−0.85 %** (caída máxima −1.55 %, 4 operaciones: 3 por invalidación y 1 por stop loss),
-comprar y mantener **−4.43 %** (caída −30.76 %). El LLM no vetó ninguna entrada, así que el resultado con y sin LLM fue igual (latencia media 2.8 s). [`docs/comparacion_replay.csv`](docs/comparacion_replay.csv)
+**Replay en la aplicación** (120 días, 2026-08-02 → 2026-11-29, con el LLM local): estrategia **−0.85 %** (caída máxima −1.55 %, 4 operaciones: 3 por invalidación y 1 por stop loss),
+comprar y mantener **−6.09 %** (caída −30.75 %). El LLM no vetó ninguna entrada, así que el resultado con y sin LLM fue igual (latencia media 2.8 s). [`docs/comparacion_replay.csv`](docs/comparacion_replay.csv)
 
 **Lectura honesta:** la estrategia limita mucho las caídas porque está poco expuesta, pero su rendimiento es apenas distinto de cero y **no demuestra rentabilidad consistente**.
 El modelo casi iguala al pronóstico cero. \*TE ya se había consultado antes de definir estas reglas, por lo que no es una evaluación intacta.
