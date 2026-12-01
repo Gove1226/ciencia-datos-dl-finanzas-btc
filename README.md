@@ -118,7 +118,7 @@ py -3.12 -m venv .venv
 - Backtest: `python scripts/backtest.py` (`--seleccionar` repite la elección en VA; `--descargar` actualiza el periodo nuevo).
 - Pruebas: `python -m pytest -q`.
 
-## Avisos por Telegram (opcional)
+## Avisos por Telegram 
 Un mensaje por cada decisión diaria (qué hizo, regla, plan de stop y objetivo, patrimonio y motivo), por cada salida por stop u objetivo, al pausarse por un error,
 al abrir o cerrar el programa y al pulsar Iniciar, Pausar o Detener. No puede avisar si el equipo se apaga de golpe, se suspende o pierde la conexión.
 1. En Telegram, abre `@BotFather`, envía `/newbot` y copia el token.
