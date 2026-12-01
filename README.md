@@ -1,7 +1,7 @@
 # Bot de trading MEXC (BTC/USDT) con inteligencia artificial
 
 **Versión del proyecto: `0.2.0`** · Opera **exclusivamente en simulación** (dinero virtual).
-Proyecto de **Ciencia de Datos** (Prof. Rubén Miguel Rodríguez Rangel) · Equipo: Alexander Góngora y Diego Muñoz.
+Proyecto de **Ciencia de Datos** (Prof. Rubén Miguel Rodríguez Rangel) · Equipo: Alexander Góngora Venegas y Diego Muñoz Gonzalez.
 
 Consulta velas diarias de **MEXC**, pronostica el rendimiento del siguiente día con un modelo de Deep Learning, aplica **reglas de operación** con stop loss y take profit,
 pide a un **LLM local** que confirme o vete la entrada, pasa por **controles de riesgo** y ejecuta en un simulador. Cada decisión queda registrada y se puede reconstruir desde la interfaz.
